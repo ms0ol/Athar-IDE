@@ -1,0 +1,60 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Allow root document elements to scroll natively so Dashboard has full height reachability */
+html, body {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+  overscroll-behavior-y: auto;
+  -webkit-text-size-adjust: 100%; /* Prevents text scaling inside Safari orientation changes */
+  touch-action: manipulation; /* Disables double-tap to zoom, prevents latency and zooming entirely */
+  background-color: #020617; /* Matches slate-950 */
+}
+
+/* Enforce strict layout constraints ONLY on the active Workspace editor container */
+#web-ide-global-root {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* Custom scrollbar adjustments for visual comfort */
+.scrollbar-thin::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.4);
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: rgba(99, 102, 241, 0.2);
+  border-radius: 9999px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background: rgba(99, 102, 241, 0.45);
+}
+
+/* Helper small utilities */
+.text-xxs {
+  font-size: 0.68rem;
+}
+.text-xxxs {
+  font-size: 0.58rem;
+}

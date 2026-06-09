@@ -1,0 +1,6 @@
+{
+  "name": "Web IDE",
+  "description": "A browser-based Web IDE using React, Vite, and Tailwind CSS with a persistent virtual file system.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
