@@ -175,6 +175,7 @@ export const Preview: React.FC = () => {
 
       (function() {
         const modules = {};
+        let isStarted = false;
 
         function require(name) {
           let key = name;
@@ -256,6 +257,9 @@ export const Preview: React.FC = () => {
         }
 
         function startApp() {
+          if (isStarted) return;
+          isStarted = true;
+
           try {
             const vfs = window.__VFS_FILES__ || {};
             const appCode = vfs['App.jsx'] || vfs['App.js'] || '';
@@ -282,10 +286,12 @@ export const Preview: React.FC = () => {
               const rootEl = document.getElementById('root');
               if (rootEl) {
                 rootEl.innerHTML = \`
-                  <div style="font-family: system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; background-color: #f8fafc; color: #475569; text-align: center; padding: 24px;" dir="rtl">
-                    <div style="font-size: 48px; margin-bottom: 16px;">✏️</div>
-                    <h2 style="font-size: 20px; font-weight: 700; color: #1e293b; margin: 0 0 8px 0;">بانتظار تصدير المكون</h2>
-                    <p style="font-size: 14px; color: #64748b; max-width: 380px; margin: 0; line-height: 1.5;">تأكد من كتابة مكون React صحيح وتصديره كافتراضي <strong>export default function App()</strong> في ملف App.jsx.</p>
+                  <div style="font-family: system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; background-color: #fef2f2; color: #991b1b; text-align: center; padding: 24px; border: 2px solid #fee2e2; border-radius: 12px; margin: 20px;" dir="rtl">
+                    <div style="font-size: 48px; margin-bottom: 16px;">⚠️</div>
+                    <h2 style="font-size: 20px; font-weight: 700; color: #991b1b; margin: 0 0 8px 0;">مكون برمجيات React غير مصدّر (Missing Default Export)</h2>
+                    <p style="font-size: 14px; color: #b91c1c; max-width: 450px; margin: 8px auto 0 auto; line-height: 1.5;">
+                      الملف <strong>App.jsx</strong> لا يحتوي على تصدير تلقائي افتراضي. يرجى التأكد من كتابة <code>export default function App() { ... }</code> لتصدير كودك التشغيلي بنجاح.
+                    </p>
                   </div>
                 \`;
               }

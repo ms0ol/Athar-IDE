@@ -40,25 +40,38 @@ const STARTER_VANILLA_HTML = `<!DOCTYPE html>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>مشروع جديد</title>
-    <!-- لربط الأنماط والسكربت المحفوظين كملفات فارغة -->
+    <title>تطبيق جافاسكريبت مبسط</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
-  <body class="bg-slate-100 text-slate-800 flex items-center justify-center min-h-screen font-sans">
-    <div class="max-w-md w-full bg-white p-8 rounded-2xl shadow-xl text-center border border-slate-200">
-      <div class="text-4xl mb-4">🚀</div>
-      <h1 class="text-2xl font-bold text-slate-900 mb-2">مشروع HTML/CSS/JS جاهز!</h1>
-      <p class="text-slate-500 text-sm leading-relaxed">
-        الآن، يمكنك البدء في تجربة المحرر بكتابة الأكواد الخاصة بك وحقنها فوراً.
+  <body class="bg-gradient-to-br from-slate-50 to-slate-100 text-slate-800 flex items-center justify-center min-h-screen font-sans antialiased p-4">
+    <div class="max-w-md w-full bg-white p-8 rounded-2xl shadow-xl border border-slate-200 text-center transform transition duration-300 hover:shadow-2xl">
+      <div class="text-5xl mb-4 animate-pulse">🚀</div>
+      <h1 class="text-2xl font-bold text-slate-900 mb-2 tracking-tight">مشروع الويب التفاعلي جاهز!</h1>
+      <p class="text-slate-500 text-sm leading-relaxed mb-6">
+        بيئة حرة لكتابة وتجربة كود HTML و CSS و JavaScript بشكل فوري في المتصفح.
       </p>
       
-      <div class="mt-6 p-4 bg-slate-50 border border-slate-150 rounded-xl text-xs text-right">
-        <p class="font-bold text-slate-700 mb-1">💡 ملاحظة للتشغيل:</p>
-        <p class="text-slate-600">
-          • ملف <code class="bg-slate-200 px-1 py-0.5 rounded font-mono">styles.css</code> فارغ لتكتب فيه تنسيقاتك الخاصة.
+      <div class="bg-slate-50 hover:bg-slate-100/50 transition border border-slate-150 rounded-2xl p-5 mb-6">
+        <p class="text-slate-700 font-medium text-sm mb-3">
+          العداد التفاعلي: <span id="counter" class="text-indigo-605 font-bold font-mono text-xl bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100">0</span>
         </p>
-        <p class="text-slate-600 mt-1">
-          • ملف <code class="bg-slate-200 px-1 py-0.5 rounded font-mono">index.js</code> فارغ لتكتب فيه برمجياتك التفاعلية.
+        <button 
+          id="btn-increment"
+          class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold text-sm rounded-xl shadow-md cursor-pointer transition-all active:scale-95 flex items-center justify-center gap-2 mx-auto"
+        >
+          <span>زيادة القيمة +</span>
+        </button>
+      </div>
+
+      <div class="p-4 bg-amber-50/60 border border-amber-100 rounded-xl text-xs text-right space-y-1.5">
+        <p class="font-bold text-amber-800 flex items-center gap-1.5 mb-1">
+          <span>💡 دليل الملفات المعروضة:</span>
+        </p>
+        <p class="text-amber-700">
+          • <code class="bg-amber-100/80 px-1 py-0.5 rounded font-mono">styles.css</code>: اكتب أنماط وتنسيقات CSS لتعديل الشكل هنا.
+        </p>
+        <p class="text-amber-700">
+          • <code class="bg-amber-100/80 px-1 py-0.5 rounded font-mono">index.js</code>: اضف برمجياتك التفاعلية هنا للتحكم بالعناصر.
         </p>
       </div>
     </div>
@@ -67,16 +80,41 @@ const STARTER_VANILLA_HTML = `<!DOCTYPE html>
   </body>
 </html>`;
 
-const STARTER_VANILLA_CSS = ``;
+const STARTER_VANILLA_CSS = `/* اكتب تنسيقات CSS الإضافية هنا */
+body {
+  transition: background-color 0.4s ease;
+}
 
-const STARTER_VANILLA_JS = ``;
+#btn-increment {
+  box-shadow: 0 4px 6px -1px rgba(99, 102, 241, 0.2), 0 2px 4px -2px rgba(99, 102, 241, 0.1);
+}`;
+
+const STARTER_VANILLA_JS = `// برمج سلوك الصفحة التفاعلي هنا بكل سهولة!
+let count = 0;
+const counterEl = document.getElementById('counter');
+const btnEl = document.getElementById('btn-increment');
+
+if (btnEl && counterEl) {
+  btnEl.addEventListener('click', () => {
+    count += 1;
+    counterEl.textContent = count;
+    
+    // تأثير لوني بسيط عند الضغط
+    if (count % 5 === 0) {
+      document.body.style.backgroundColor = '#e0e7ff';
+      setTimeout(() => {
+        document.body.style.backgroundColor = '';
+      }, 500);
+    }
+  });
+}`;
 
 const STARTER_REACT_HTML = `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>مشروع ريآكت جديد</title>
+    <title>تطبيق ريآكت حقيقي</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body class="bg-slate-50">
@@ -85,9 +123,99 @@ const STARTER_REACT_HTML = `<!DOCTYPE html>
   </body>
 </html>`;
 
-const STARTER_REACT_APP = ``;
+const STARTER_REACT_APP = `// تطبيق React تفاعلي متكامل جاهز للتجربة والتعديل!
+import React, { useState } from 'react';
 
-const STARTER_REACT_CSS = ``;
+export default function App() {
+  const [count, setCount] = useState(0);
+  const [activeTab, setActiveTab] = useState('demo');
+
+  const handleIncrement = () => {
+    setCount(prev => prev + 1);
+  };
+
+  const handleReset = () => {
+    setCount(0);
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-slate-50 to-indigo-50/30 flex flex-col items-center justify-center p-6" dir="rtl">
+      <div className="max-w-md w-full bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden transform transition duration-300 hover:shadow-2xl">
+        {/* هيدر التطبيق */}
+        <div className="bg-indigo-600 p-6 text-white text-center relative overflow-hidden">
+          <div className="absolute -right-6 -top-6 w-24 h-24 bg-indigo-500 rounded-full opacity-20"></div>
+          <div className="absolute -left-6 -bottom-6 w-20 h-20 bg-indigo-400 rounded-full opacity-20"></div>
+          
+          <span className="text-5xl mb-2 block animate-pulse">⚛️</span>
+          <h1 className="text-2xl font-bold tracking-tight">مشروع ريآكت المطور</h1>
+          <p className="text-indigo-100 text-xs mt-1">تعديل حي وتحديث فوري للمكونات</p>
+        </div>
+
+        {/* المظهر الاختياري للتبديل */}
+        <div className="flex border-b border-slate-100 text-sm">
+          <button 
+            onClick={() => setActiveTab('demo')}
+            className={\`flex-1 py-3 text-center font-medium transition cursor-pointer \${
+              activeTab === 'demo' ? 'border-b-2 border-indigo-600 text-indigo-600' : 'text-slate-500 hover:text-slate-700'
+            }\`}
+          >
+            عداد تفاعلي
+          </button>
+          <button 
+            onClick={() => setActiveTab('info')}
+            className={\`flex-1 py-3 text-center font-medium transition cursor-pointer \${
+              activeTab === 'info' ? 'border-b-2 border-indigo-600 text-indigo-600' : 'text-slate-500 hover:text-slate-700'
+            }\`}
+          >
+            عن React البيئة
+          </button>
+        </div>
+
+        {/* المحتوى الداخلي */}
+        <div className="p-6">
+          {activeTab === 'demo' ? (
+            <div className="space-y-5 text-center">
+              <p className="text-slate-600 text-sm leading-relaxed">
+                اضغط على الزر أدناه لتجربة تحديث الحالة المستمرة (React State) والتفاعل الفوري المدمج.
+              </p>
+              
+              <div className="bg-slate-50 rounded-xl p-5 border border-slate-100 flex flex-col items-center justify-center gap-3">
+                <span className="text-slate-500 text-xs font-mono uppercase">قيمة العداد الحالية</span>
+                <span className="text-4xl font-extrabold text-indigo-600 font-mono tracking-wider">{count}</span>
+                
+                <div className="flex gap-2 w-full mt-2">
+                  <button 
+                    onClick={handleIncrement}
+                    className="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-850 text-white font-semibold text-sm rounded-xl shadow-md cursor-pointer transition-all active:scale-95"
+                  >
+                    إضافة +1
+                  </button>
+                  <button 
+                    onClick={handleReset}
+                    className="px-4 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-705 font-medium text-sm rounded-xl cursor-pointer transition-all active:scale-95"
+                  >
+                    تصفير
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4 text-right">
+              <h3 className="text-slate-800 font-bold text-sm">💡 كيف يعمل المحرر؟</h3>
+              <ul className="text-xs text-slate-600 list-disc list-inside space-y-2 leading-relaxed">
+                <li>يتم ترجمة مكونات JSX ومستلزمات ES6 في المتصفح تلقائياً عبر Babel Compiler.</li>
+                <li>تصدير المكون <strong>export default</strong> يسمح للتطبيق بحقنه وتحديث الواجهة مباشرة.</li>
+                <li>استخدم مكتبات مثل <code>react</code> و <code>react-dom</code> بشكل مباشر للبرمجة.</li>
+              </ul>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}`;
+
+const STARTER_REACT_CSS = `/* يمكنك كتابة تنسيقات CSS هنا */`;
 
 export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [projects, setProjects] = useState<Project[]>(() => {
@@ -110,9 +238,15 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   });
 
-  // Persist projects list to localStorage
+  // Persist projects list to localStorage with a 1000ms debounce
   useEffect(() => {
-    localStorage.setItem(LOCAL_STORAGE_KEY_PROJECTS, JSON.stringify(projects));
+    const handler = setTimeout(() => {
+      localStorage.setItem(LOCAL_STORAGE_KEY_PROJECTS, JSON.stringify(projects));
+    }, 1000);
+
+    return () => {
+      clearTimeout(handler);
+    };
   }, [projects]);
 
   // Persist current project ID select
@@ -153,7 +287,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
         'App.jsx': STARTER_REACT_APP,
         'styles.css': STARTER_REACT_CSS,
       };
-      initialActive = 'App.jsx'; // focus the main component first is cooler
+      initialActive = 'App.jsx'; // focus the main component first
     }
 
     const newPrj: Project = {
@@ -208,22 +342,29 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const createFile = (path: string) => {
-    const trimmed = path.trim();
+    let trimmed = path.trim();
     if (!trimmed) return;
+
+    // Check if filename contains a valid extension
+    const hasValidExtension = /\.(html|css|js|jsx|ts|tsx|json)$/i.test(trimmed);
+    if (!hasValidExtension) {
+      trimmed = trimmed + '.js'; // append .js by default if no valid extension
+    }
+    const finalPath = trimmed;
 
     setProjects((prev) =>
       prev.map((p) => {
         if (p.id === currentProjectId) {
-          if (p.files[trimmed] !== undefined) {
+          if (p.files[finalPath] !== undefined) {
             return p; // Prevent override
           }
           return {
             ...p,
             files: {
               ...p.files,
-              [trimmed]: '',
+              [finalPath]: '',
             },
-            activeFile: trimmed,
+            activeFile: finalPath,
           };
         }
         return p;

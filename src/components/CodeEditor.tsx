@@ -1,14 +1,85 @@
-import React, { useRef, useState } from 'react';
-import MonacoEditor from '@monaco-editor/react';
+import React, { useRef, useState, useEffect, useCallback } from 'react';
+import CodeMirror from '@uiw/react-codemirror';
+import { html } from '@codemirror/lang-html';
+import { css } from '@codemirror/lang-css';
+import { javascript } from '@codemirror/lang-javascript';
 import { useFileContext } from '../context/FileContext';
 import { Code2, Copy, Check, Clipboard, CheckSquare, CornerDownLeft, Info } from 'lucide-react';
 
 export const CodeEditor: React.FC = () => {
   const { files, activeFile, updateFileContent } = useFileContext();
-  const editorRef = useRef<any>(null);
+  const editorViewRef = useRef<any>(null);
   const [copied, setCopied] = useState(false);
   const [showPasteModal, setShowPasteModal] = useState(false);
   const [pasteInput, setPasteInput] = useState('');
+
+  // Local state value management to prevent cursor jumps and eliminate latency
+  const [localValue, setLocalValue] = useState('');
+  const activeFileRef = useRef(activeFile);
+  const localValueRef = useRef('');
+  const valueChangeTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Stable references for context values to break infinite dependency loops
+  const filesRef = useRef(files);
+  const updateFileContentRef = useRef(updateFileContent);
+
+  useEffect(() => {
+    filesRef.current = files;
+  }, [files]);
+
+  useEffect(() => {
+    updateFileContentRef.current = updateFileContent;
+  }, [updateFileContent]);
+
+  // Instantly flush current edits to context before any context switch or unmount
+  const flushChangesToContext = useCallback(() => {
+    if (valueChangeTimerRef.current) {
+      clearTimeout(valueChangeTimerRef.current);
+      valueChangeTimerRef.current = null;
+    }
+    const currentActive = activeFileRef.current;
+    if (currentActive && filesRef.current[currentActive] !== undefined) {
+      const currentText = localValueRef.current;
+      if (currentText !== filesRef.current[currentActive]) {
+        updateFileContentRef.current(currentActive, currentText);
+      }
+    }
+  }, []);
+
+  // Synchronize local CodeMirror values on active file changes
+  useEffect(() => {
+    if (activeFileRef.current !== activeFile) {
+      flushChangesToContext();
+    }
+    
+    const initialText = filesRef.current[activeFile] ?? '';
+    setLocalValue(initialText);
+    localValueRef.current = initialText;
+    activeFileRef.current = activeFile;
+  }, [activeFile, flushChangesToContext]);
+
+  // Safely externalize changes if file values are modified out-of-band by reset triggers or templates
+  const activeFileContent = files[activeFile] ?? '';
+  useEffect(() => {
+    if (activeFileContent !== localValueRef.current) {
+      setLocalValue(activeFileContent);
+      localValueRef.current = activeFileContent;
+    }
+  }, [activeFileContent]);
+
+  // Handle teardown flushes on component unmount
+  useEffect(() => {
+    return () => {
+      if (valueChangeTimerRef.current) {
+        clearTimeout(valueChangeTimerRef.current);
+      }
+      const currentActive = activeFileRef.current;
+      if (currentActive) {
+        const textToSave = localValueRef.current;
+        updateFileContentRef.current(currentActive, textToSave);
+      }
+    };
+  }, []);
 
   const getLanguageFromFilename = (fileName: string): string => {
     if (fileName.endsWith('.html')) return 'html';
@@ -19,63 +90,57 @@ export const CodeEditor: React.FC = () => {
     return 'plaintext';
   };
 
-  const currentCode = files[activeFile] ?? '';
+  const getLanguageExtension = (fileName: string) => {
+    if (fileName.endsWith('.html')) return [html()];
+    if (fileName.endsWith('.css')) return [css()];
+    if (fileName.endsWith('.js') || fileName.endsWith('.jsx')) {
+      return [javascript({ jsx: true })];
+    }
+    if (fileName.endsWith('.ts') || fileName.endsWith('.tsx')) {
+      return [javascript({ jsx: true, typescript: true })];
+    }
+    return [];
+  };
+
   const currentLanguage = getLanguageFromFilename(activeFile);
 
-  const handleEditorChange = (value: string | undefined) => {
-    if (value !== undefined) {
-      updateFileContent(activeFile, value);
+  const handleEditorChange = (value: string) => {
+    setLocalValue(value);
+    localValueRef.current = value;
+
+    if (valueChangeTimerRef.current) {
+      clearTimeout(valueChangeTimerRef.current);
     }
+
+    // Debounce state propagation to parent context context (keeps typing snappy)
+    valueChangeTimerRef.current = setTimeout(() => {
+      if (activeFileRef.current) {
+        updateFileContent(activeFileRef.current, value);
+      }
+    }, 250);
   };
 
-  const handleEditorDidMount = (editor: any) => {
-    editorRef.current = editor;
-  };
-
-  // 1. Select All Action
+  // Selection actions
   const handleSelectAll = () => {
-    if (editorRef.current) {
-      editorRef.current.focus();
-      const action = editorRef.current.getAction('editor.action.selectAll');
-      if (action) {
-        try {
-          action.run();
-        } catch (err) {
-          fallbackSelectAll();
-        }
-      } else {
-        fallbackSelectAll();
-      }
+    const view = editorViewRef.current;
+    if (view) {
+      view.focus();
+      view.dispatch({
+        selection: { anchor: 0, head: view.state.doc.length }
+      });
     }
   };
 
-  const fallbackSelectAll = () => {
-    if (editorRef.current) {
-      const model = editorRef.current.getModel();
-      if (model) {
-        const lineCount = model.getLineCount();
-        const lastLineLength = model.getLineMaxColumn(lineCount);
-        editorRef.current.setSelection({
-          startLineNumber: 1,
-          startColumn: 1,
-          endLineNumber: lineCount,
-          endColumn: lastLineLength
-        });
-      }
-    }
-  };
-
-  // 2. Copy Action
   const handleCopy = async () => {
-    if (editorRef.current) {
-      editorRef.current.focus();
-      const selection = editorRef.current.getSelection();
+    const view = editorViewRef.current;
+    if (view) {
+      view.focus();
+      const selection = view.state.selection.main;
       let textToCopy = '';
-      
-      if (selection && !selection.isEmpty()) {
-        textToCopy = editorRef.current.getModel().getValueInRange(selection);
+      if (selection.from !== selection.to) {
+        textToCopy = view.state.sliceDoc(selection.from, selection.to);
       } else {
-        textToCopy = editorRef.current.getValue();
+        textToCopy = view.state.doc.toString();
       }
 
       try {
@@ -83,7 +148,6 @@ export const CodeEditor: React.FC = () => {
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
       } catch (err) {
-        // Fallback copy using hidden textarea if navigator.clipboard is blocked
         const tempTextArea = document.createElement('textarea');
         tempTextArea.value = textToCopy;
         document.body.appendChild(tempTextArea);
@@ -96,60 +160,31 @@ export const CodeEditor: React.FC = () => {
     }
   };
 
-  // 3. Paste Action
   const handlePaste = async () => {
-    if (editorRef.current) {
-      editorRef.current.focus();
+    const view = editorViewRef.current;
+    if (view) {
+      view.focus();
       try {
-        // Try reading using web Clipboard API
         const text = await navigator.clipboard.readText();
         if (text) {
-          const selection = editorRef.current.getSelection();
-          const range = new editorRef.current.constructor.Range(
-            selection.startLineNumber,
-            selection.startColumn,
-            selection.endLineNumber,
-            selection.endColumn
-          );
-          const op = { range: range, text: text, forceMoveMarkers: true };
-          editorRef.current.executeEdits("mobile-helper-paste", [op]);
+          view.dispatch(view.state.replaceSelection(text));
           return;
         } else {
-          // If empty, open fallback input modal
           setPasteInput('');
           setShowPasteModal(true);
         }
       } catch (err) {
-        // If navigator.clipboard.readText fails due to WebView block,
-        // open the fallback mobile paste modal helper
         setPasteInput('');
         setShowPasteModal(true);
       }
     }
   };
 
-  // 4. Injected Pasted Code from Modal Helper
   const injectPastedCode = () => {
-    if (editorRef.current && pasteInput) {
-      editorRef.current.focus();
-      const selection = editorRef.current.getSelection();
-      
-      const range = selection 
-        ? new editorRef.current.constructor.Range(
-            selection.startLineNumber,
-            selection.startColumn,
-            selection.endLineNumber,
-            selection.endColumn
-          )
-        : new editorRef.current.constructor.Range(1, 1, 1, 1);
-
-      const op = {
-        range: range,
-        text: pasteInput,
-        forceMoveMarkers: true
-      };
-      
-      editorRef.current.executeEdits("mobile-helper-paste", [op]);
+    const view = editorViewRef.current;
+    if (view && pasteInput) {
+      view.focus();
+      view.dispatch(view.state.replaceSelection(pasteInput));
       setShowPasteModal(false);
       setPasteInput('');
     }
@@ -170,7 +205,7 @@ export const CodeEditor: React.FC = () => {
       {/* Tab bar header */}
       <div className="h-10 bg-slate-900 border-b border-slate-800 flex items-center justify-between px-4 select-none shrink-0" id="editor-header">
         <div className="flex items-center gap-2 overflow-hidden">
-          <div className="flex items-center gap-1.5 px-3 py-1 bg-slate-950 border-t-2 border-indigo-500 rounded-t text-xs font-mono text-slate-200">
+          <div className="flex items-center gap-1.5 px-3 py-1 bg-slate-950 border-t-2 border-indigo-500 rounded-t text-xs font-mono text-slate-200" key={activeFile}>
             <span className="text-indigo-400 font-bold">&#8226;</span>
             <span className="truncate max-w-40">{activeFile}</span>
           </div>
@@ -186,7 +221,7 @@ export const CodeEditor: React.FC = () => {
       </div>
 
       {/* Touch Assist Mobile Bar */}
-      <div className="bg-slate-900/90 border-b border-slate-800 px-3 py-2 flex items-center justify-between gap-2 overflow-x-auto select-none shrink-0" id="mobile-clipboard-bar" dir="rtl">
+      <div className="bg-slate-900/90 border-b border-slate-800 px-3 py-2 flex items-center justify-between gap-2 overflow-x-auto select-none shrink-0 w-full" id="mobile-clipboard-bar" dir="rtl">
         <div className="flex items-center gap-1.5">
           {/* Select all */}
           <button
@@ -206,7 +241,7 @@ export const CodeEditor: React.FC = () => {
                 : 'bg-indigo-600/10 hover:bg-indigo-600/20 text-indigo-400 border border-indigo-500/20'
             }`}
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-400 animate-pulse" /> : <Copy className="w-3.5 h-3.5 text-indigo-400" />}
+            {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-indigo-400" />}
             <span>{copied ? 'تم نسخ الكود!' : 'نسخ'}</span>
           </button>
 
@@ -226,54 +261,22 @@ export const CodeEditor: React.FC = () => {
         </div>
       </div>
 
-      {/* Monaco Container */}
-      <div className="flex-1 w-full" id="monaco-wrapper">
-        <MonacoEditor
+      {/* CodeMirror 6 Container (set direction as left-to-right (ltr) for source coding precision) */}
+      <div className="flex-1 w-full overflow-hidden" id="codemirror-wrapper" dir="ltr">
+        <CodeMirror
+          value={localValue}
           height="100%"
-          language={currentLanguage}
-          theme="vs-dark"
-          value={currentCode}
+          theme="dark"
+          extensions={getLanguageExtension(activeFile)}
           onChange={handleEditorChange}
-          onMount={handleEditorDidMount}
-          options={{
-            autoClosingBrackets: 'always',
-            autoClosingQuotes: 'always',
-            autoClosingTags: true,
-            suggestOnTriggerCharacters: true,
-            quickSuggestions: { other: true, comments: false, strings: false },
-            minimap: { enabled: false },
-            fontSize: typeof window !== 'undefined' && window.innerWidth < 768 ? 15 : 14,
-            fontFamily: 'var(--font-mono), Menlo, Monaco, Consolas, Courier New, monospace',
-            tabSize: 2,
-            insertSpaces: true,
-            wordWrap: 'on',
-            scrollbar: {
-              verticalScrollbarSize: 10,
-              horizontalScrollbarSize: 10,
-            },
-            padding: { top: 12 },
-            cursorBlinking: 'smooth',
-            cursorSmoothCaretAnimation: 'on',
-            lineNumbersMinChars: 3,
-            lineDecorationsWidth: 8,
-            selectOnLineNumbers: true, // Line number taps select full lines on mobile easily!
-            // Mobile Optimization parameters
-            contextmenu: typeof window !== 'undefined' && window.innerWidth >= 768, // Disable custom desktop right-click menu on mobile so native mobile clipboard popovers appear
-            dragAndDrop: typeof window !== 'undefined' && window.innerWidth >= 768, // Prevent accidental text drags when touching/scrolling on mobile
-            accessibilitySupport: 'on', // Forces fallback textarea input mode so touch keyboard clipboard keys "Select All", "Copy", "Paste" operate flawlessly
-            selectionClipboard: true,
-            fixedOverflowWidgets: true,
-            unicodeHighlight: { ambiguousCharacters: false, invisibleCharacters: false }
+          onCreateEditor={(view) => {
+            editorViewRef.current = view;
           }}
-          loading={
-            <div className="h-full w-full bg-slate-950 flex flex-col items-center justify-center text-slate-500 gap-3" id="editor-loading">
-              <svg className="animate-spin h-5 w-5 text-indigo-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-              </svg>
-              <span className="text-xs font-mono">Initializing Monaco editor...</span>
-            </div>
-          }
+          className="h-full w-full custom-codemirror-style"
+          style={{
+            fontSize: '14px',
+            fontFamily: 'var(--font-mono), monospace',
+          }}
         />
       </div>
 
@@ -283,7 +286,7 @@ export const CodeEditor: React.FC = () => {
           <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-5 flex flex-col gap-4 text-right" dir="rtl">
             
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="text-sm font-bold text-slate-105 flex items-center gap-2">
+              <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
                 <Clipboard className="w-4.5 h-4.5 text-indigo-400" />
                 <span>مساعد وبوابة لصق الكود للهاتف</span>
               </h3>
@@ -310,7 +313,7 @@ export const CodeEditor: React.FC = () => {
             <div className="flex items-center gap-2 justify-end">
               <button
                 onClick={() => setShowPasteModal(false)}
-                className="px-4 py-2 bg-slate-950 border border-slate-850 text-slate-405 font-medium text-xs rounded-xl cursor-pointer"
+                className="px-4 py-2 bg-slate-950 border border-slate-850 text-slate-400 font-medium text-xs rounded-xl cursor-pointer"
               >
                 إلغاء
               </button>
@@ -326,6 +329,17 @@ export const CodeEditor: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* CSS rule overrides injected specifically to ensure CodeMirror wrapper fits full container and scales cleanly */}
+      <style>{`
+        .custom-codemirror-style .cm-editor {
+          height: 100% !important;
+          background-color: #020617 !important; /* matches Slate 950 */
+        }
+        .custom-codemirror-style .cm-scroller {
+          font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace !important;
+        }
+      `}</style>
 
     </div>
   );
