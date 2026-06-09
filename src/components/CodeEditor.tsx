@@ -4,10 +4,29 @@ import { html } from '@codemirror/lang-html';
 import { css } from '@codemirror/lang-css';
 import { javascript } from '@codemirror/lang-javascript';
 import { useFileContext } from '../context/FileContext';
-import { Code2, Copy, Check, Clipboard, CheckSquare, CornerDownLeft, Info } from 'lucide-react';
+import { vscodeDark, vscodeLight, dracula, githubDark, githubLight, nord, sublime } from '../lib/themes';
+import { Code2, Copy, Check, Clipboard, CheckSquare, CornerDownLeft, Info, Palette } from 'lucide-react';
+
+const themeExtensionsMap: { [key: string]: any } = {
+  vscodeDark,
+  vscodeLight,
+  dracula,
+  githubDark,
+  githubLight,
+  nord,
+  sublime
+};
 
 export const CodeEditor: React.FC = () => {
-  const { files, activeFile, updateFileContent } = useFileContext();
+  const { 
+    files, 
+    activeFile, 
+    updateFileContent, 
+    editorTheme, 
+    setEditorTheme,
+    conflict,
+  } = useFileContext();
+
   const editorViewRef = useRef<any>(null);
   const [copied, setCopied] = useState(false);
   const [showPasteModal, setShowPasteModal] = useState(false);
@@ -190,6 +209,20 @@ export const CodeEditor: React.FC = () => {
     }
   };
 
+  const handleInsertSymbol = (symbol: string) => {
+    const view = editorViewRef.current;
+    if (view) {
+      view.focus();
+      const insertText = symbol === 'Tab' ? '  ' : symbol;
+      view.dispatch(view.state.replaceSelection(insertText));
+      
+      // Keep focused so the virtual/mobile keyboard remains active
+      setTimeout(() => {
+        view.focus();
+      }, 50);
+    }
+  };
+
   if (!activeFile) {
     return (
       <div className="flex-1 bg-slate-950 flex flex-col items-center justify-center text-slate-400 p-6" id="no-file-open-container">
@@ -202,6 +235,40 @@ export const CodeEditor: React.FC = () => {
 
   return (
     <div className="flex-1 flex flex-col bg-slate-950 h-full relative" id="code-editor-root">
+      
+      {/* Dynamic Overwrite Confirmation Dialog Modal */}
+      {conflict && (
+        <div className="fixed inset-0 z-[11000] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in" id="conflict-modal">
+          <div className="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-5 flex flex-col gap-4 text-center" dir="rtl">
+            <div className="mx-auto h-12 w-12 bg-rose-500/10 rounded-full flex items-center justify-center text-rose-500">
+              <svg className="h-6 w-6 animate-pulse" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-slate-100 font-sans">تنبيه: الملف موجود بالفعل</h3>
+              <p className="text-xs text-slate-400 mt-2 font-sans leading-relaxed">
+                الملف <span className="font-mono text-indigo-400 font-semibold break-all">"{conflict.path}"</span> موجود بالفعل في هذا المسار. هل أنت متأكد من رغبتك في استبداله وكتابة البيانات الجديدة فوقه؟
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-3.5 mt-2">
+              <button
+                onClick={conflict.onCancel}
+                className="px-4 py-2 bg-slate-950 hover:bg-slate-850 text-slate-400 rounded-xl font-medium text-xs border border-slate-805 cursor-pointer transition-all active:scale-95"
+              >
+                إلغاء الأمر (Cancel)
+              </button>
+              <button
+                onClick={conflict.onConfirm}
+                className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-xl font-semibold text-xs cursor-pointer transition-all active:scale-95 shadow-lg shadow-rose-650/10"
+              >
+                استبدال (Overwrite)
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Tab bar header */}
       <div className="h-10 bg-slate-900 border-b border-slate-800 flex items-center justify-between px-4 select-none shrink-0" id="editor-header">
         <div className="flex items-center gap-2 overflow-hidden">
@@ -211,22 +278,41 @@ export const CodeEditor: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-4 text-xs font-mono text-slate-500 pr-2">
-          <div className="flex items-center gap-1.5 bg-slate-950 border border-slate-850 px-2 py-0.5 rounded text-xxs text-slate-400">
+        <div className="flex items-center gap-2 sm:gap-4 text-xs font-mono text-slate-500 pr-2">
+          {/* Elegant theme selector dropdown */}
+          <div className="flex items-center gap-1 bg-slate-950 border border-slate-850 px-2 py-0.5 rounded text-xxs text-slate-400">
+            <Palette className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+            <select
+              value={editorTheme}
+              onChange={(e) => setEditorTheme(e.target.value)}
+              className="bg-transparent border-none text-slate-300 font-sans cursor-pointer focus:outline-none focus:ring-0 text-xxs outline-none pr-1"
+              id="editor-theme-picker"
+            >
+              <option value="vscodeDark" className="bg-slate-900 text-slate-305">VS Code Dark</option>
+              <option value="dracula" className="bg-slate-900 text-slate-305">Dracula</option>
+              <option value="nord" className="bg-slate-900 text-slate-305">Nord</option>
+              <option value="sublime" className="bg-slate-900 text-slate-305">Sublime</option>
+              <option value="githubDark" className="bg-slate-900 text-slate-305">GitHub Dark</option>
+              <option value="githubLight" className="bg-slate-900 text-slate-305">GitHub Light</option>
+              <option value="vscodeLight" className="bg-slate-900 text-slate-305">VS Code Light</option>
+            </select>
+          </div>
+
+          <div className="hidden sm:flex items-center gap-1.5 bg-slate-950 border border-slate-850 px-2 py-0.5 rounded text-xxs text-slate-400">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
             <span>Local Sync</span>
           </div>
-          <span className="capitalize">{currentLanguage}</span>
+          <span className="capitalize text-xxs">{currentLanguage}</span>
         </div>
       </div>
 
       {/* Touch Assist Mobile Bar */}
       <div className="bg-slate-900/90 border-b border-slate-800 px-3 py-2 flex items-center justify-between gap-2 overflow-x-auto select-none shrink-0 w-full" id="mobile-clipboard-bar" dir="rtl">
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 font-sans">
           {/* Select all */}
           <button
             onClick={handleSelectAll}
-            className="flex items-center gap-1 px-2.5 py-1.5 bg-indigo-600/10 hover:bg-indigo-600/20 active:scale-95 text-indigo-400 border border-indigo-500/20 rounded-lg text-xs font-sans transition-all cursor-pointer font-medium"
+            className="flex items-center gap-1 px-2.5 py-1.5 bg-indigo-600/10 hover:bg-indigo-600/20 active:scale-95 text-indigo-400 border border-indigo-500/20 rounded-lg text-xs transition-all cursor-pointer font-medium"
           >
             <CheckSquare className="w-3.5 h-3.5 text-indigo-400" />
             <span>تحديد الكل</span>
@@ -235,7 +321,7 @@ export const CodeEditor: React.FC = () => {
           {/* Copy */}
           <button
             onClick={handleCopy}
-            className={`flex items-center gap-1 px-2.5 py-1.5 active:scale-95 border rounded-lg text-xs font-sans transition-all cursor-pointer font-medium ${
+            className={`flex items-center gap-1 px-2.5 py-1.5 active:scale-95 border rounded-lg text-xs transition-all cursor-pointer font-medium ${
               copied 
                 ? 'bg-emerald-500/15 border-emerald-500 text-emerald-400' 
                 : 'bg-indigo-600/10 hover:bg-indigo-600/20 text-indigo-400 border border-indigo-500/20'
@@ -248,7 +334,7 @@ export const CodeEditor: React.FC = () => {
           {/* Paste */}
           <button
             onClick={handlePaste}
-            className="flex items-center gap-1 px-2.5 py-1.5 bg-indigo-600/10 hover:bg-indigo-600/20 active:scale-95 text-indigo-400 border border-indigo-500/20 rounded-lg text-xs font-sans transition-all cursor-pointer font-medium"
+            className="flex items-center gap-1 px-2.5 py-1.5 bg-indigo-600/10 hover:bg-indigo-600/20 active:scale-95 text-indigo-400 border border-indigo-500/20 rounded-lg text-xs transition-all cursor-pointer font-medium"
           >
             <Clipboard className="w-3.5 h-3.5 text-indigo-400" />
             <span>لصق</span>
@@ -261,12 +347,25 @@ export const CodeEditor: React.FC = () => {
         </div>
       </div>
 
+      {/* Replit-style Scrollable Keyboard Symbol Strip */}
+      <div className="bg-slate-900 border-b border-slate-800/80 px-3 py-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-smooth shrink-0 w-full animate-fade-in" id="keyboard-accessory-strip" style={{ direction: 'ltr' }}>
+        {['Tab', '{', '}', '(', ')', '[', ']', '<', '>', '/', ';', '"', "'"].map((sym) => (
+          <button
+            key={sym}
+            onClick={() => handleInsertSymbol(sym)}
+            className="flex-shrink-0 h-8 min-w-[34px] px-2 bg-slate-800 hover:bg-slate-705 active:bg-indigo-600 active:text-white border border-slate-700/50 rounded-lg text-slate-200 font-mono text-xs font-semibold transition-all active:scale-95 cursor-pointer flex items-center justify-center shadow-sm"
+          >
+            {sym}
+          </button>
+        ))}
+      </div>
+
       {/* CodeMirror 6 Container (set direction as left-to-right (ltr) for source coding precision) */}
       <div className="flex-1 w-full overflow-hidden" id="codemirror-wrapper" dir="ltr">
         <CodeMirror
           value={localValue}
           height="100%"
-          theme="dark"
+          theme={themeExtensionsMap[editorTheme] || vscodeDark}
           extensions={getLanguageExtension(activeFile)}
           onChange={handleEditorChange}
           onCreateEditor={(view) => {
@@ -330,14 +429,37 @@ export const CodeEditor: React.FC = () => {
         </div>
       )}
 
-      {/* CSS rule overrides injected specifically to ensure CodeMirror wrapper fits full container and scales cleanly */}
+      {/* CSS overrides customized to ensure CodeMirror wrapper fits correctly, with enhanced selection contrast & line highlights */}
       <style>{`
         .custom-codemirror-style .cm-editor {
           height: 100% !important;
-          background-color: #020617 !important; /* matches Slate 950 */
         }
         .custom-codemirror-style .cm-scroller {
           font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace !important;
+          font-size: 14px !important;
+        }
+        
+        /* Requirement 3: Very subtle slate tone active line highlight */
+        .custom-codemirror-style .cm-activeLine,
+        .custom-codemirror-style .cm-activeLineGutter {
+          background-color: rgba(148, 163, 184, 0.08) !important;
+        }
+
+        /* Requirement 3: Vibrant clearly opaque neon-blue selection highlight to support easy mobile handles selection */
+        .custom-codemirror-style .cm-selectionBackground,
+        .custom-codemirror-style ::selection,
+        .custom-codemirror-style .cm-content ::selection,
+        .custom-codemirror-style .cm-line ::selection,
+        .custom-codemirror-style .cm-layer .cm-selectionBackground {
+          background-color: rgba(59, 130, 246, 0.5) !important;
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+          display: none !important;
+        }
+        .no-scrollbar {
+          -ms-overflow-style: none !important;
+          scrollbar-width: none !important;
         }
       `}</style>
 

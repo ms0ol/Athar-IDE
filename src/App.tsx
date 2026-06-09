@@ -9,7 +9,8 @@ import { FileTree } from './components/FileTree';
 import { CodeEditor } from './components/CodeEditor';
 import { Preview } from './components/Preview';
 import { Dashboard } from './components/Dashboard';
-import { Code2, ArrowLeft, FolderOpen, Eye, Edit3, Cpu } from 'lucide-react';
+import { Code2, ArrowLeft, FolderOpen, Eye, Edit3, Cpu, Download } from 'lucide-react';
+import JSZip from 'jszip';
 
 function AppContent() {
   const { currentProjectId, setCurrentProjectId, projects } = useFileContext();
@@ -18,6 +19,33 @@ function AppContent() {
   const [showPreview, setShowPreview] = useState(true);
 
   const activeProject = projects.find(p => p.id === currentProjectId);
+
+  const handleDownloadZip = async () => {
+    if (!activeProject) return;
+    
+    try {
+      const zip = new JSZip();
+      
+      // Add files to zip
+      Object.entries(activeProject.files).forEach(([filename, content]) => {
+        zip.file(filename, content as string);
+      });
+      
+      const content = await zip.generateAsync({ type: 'blob' });
+      const url = URL.createObjectURL(content);
+      const link = document.createElement('a');
+      link.href = url;
+      const sanitizedName = activeProject.name.trim().replace(/\s+/g, '_') || 'project';
+      link.download = `${sanitizedName}.zip`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Failed to generate zip:', error);
+      alert('حدث خطأ أثناء تحميل ملف الـ ZIP.');
+    }
+  };
 
   // Automatically hide sidebar and preview on very narrow screens/mobile initially to focus on code
   useEffect(() => {
@@ -139,10 +167,23 @@ function AppContent() {
           </button>
         </div>
 
-        <div className="hidden xl:flex items-center gap-1 text-slate-400 text-xs font-mono bg-slate-950/60 px-3 py-1.5 rounded-md border border-slate-850">
-          <Cpu className="w-3.5 h-3.5 text-indigo-400" />
-          <span>الوضع: </span>
-          <span className="text-emerald-405 font-bold">الحي</span>
+        <div className="flex items-center gap-2">
+          {/* Export Project ZIP download button */}
+          <button
+            onClick={handleDownloadZip}
+            title="تنزيل المشروع بالكامل كملف ZIP"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3 bg-indigo-600 hover:bg-indigo-500 active:scale-95 border border-indigo-505 rounded-lg text-xs font-sans font-semibold text-white cursor-pointer transition-all shadow-md shadow-indigo-650/10"
+            id="download-zip-btn"
+          >
+            <Download className="w-3.5 h-3.5 text-white" />
+            <span className="hidden sm:inline">تنزيل ZIP</span>
+          </button>
+
+          <div className="hidden xl:flex items-center gap-1 text-slate-400 text-xs font-mono bg-slate-950/60 px-3 py-1.5 rounded-md border border-slate-850">
+            <Cpu className="w-3.5 h-3.5 text-indigo-400" />
+            <span>الوضع: </span>
+            <span className="text-emerald-405 font-bold">الحي</span>
+          </div>
         </div>
       </header>
 

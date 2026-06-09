@@ -13,12 +13,21 @@ export interface Project {
   activeFile: string;
 }
 
+export interface FileConflict {
+  path: string;
+  content: string;
+  onConfirm: () => void;
+  onCancel?: () => void;
+}
+
 interface FileContextType {
   projects: Project[];
   currentProjectId: string | null;
   setCurrentProjectId: (id: string | null) => void;
   createProject: (name: string, template: 'html-css-js' | 'react') => void;
   deleteProject: (id: string) => void;
+  projectError: string | null;
+  setProjectError: (error: string | null) => void;
   
   // Code Workspace APIs (bound to current selected project)
   files: FileSystem;
@@ -26,8 +35,19 @@ interface FileContextType {
   setActiveFile: (path: string) => void;
   updateFileContent: (path: string, newContent: string) => void;
   createFile: (path: string) => void;
+  createFileWithContent: (path: string, content: string, force?: boolean) => void;
   deleteFile: (path: string) => void;
+  createFolder: (path: string) => void;
+  deleteFolder: (folderPath: string) => void;
   currentTemplate: 'html-css-js' | 'react' | null;
+
+  // Conflict state management
+  conflict: FileConflict | null;
+  setConflict: (conflict: FileConflict | null) => void;
+
+  // Theme management for the Code Editor
+  editorTheme: string;
+  setEditorTheme: (theme: string) => void;
 }
 
 const LOCAL_STORAGE_KEY_PROJECTS = 'web_ide_multiprojects_v2';
@@ -36,186 +56,57 @@ const LOCAL_STORAGE_KEY_CURRENT_PROJECT_ID = 'web_ide_current_project_id_v2';
 const FileContext = createContext<FileContextType | undefined>(undefined);
 
 const STARTER_VANILLA_HTML = `<!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>تطبيق جافاسكريبت مبسط</title>
+    <title>تطبيق جديد</title>
+    <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="styles.css" />
   </head>
-  <body class="bg-gradient-to-br from-slate-50 to-slate-100 text-slate-800 flex items-center justify-center min-h-screen font-sans antialiased p-4">
-    <div class="max-w-md w-full bg-white p-8 rounded-2xl shadow-xl border border-slate-200 text-center transform transition duration-300 hover:shadow-2xl">
-      <div class="text-5xl mb-4 animate-pulse">🚀</div>
-      <h1 class="text-2xl font-bold text-slate-900 mb-2 tracking-tight">مشروع الويب التفاعلي جاهز!</h1>
-      <p class="text-slate-500 text-sm leading-relaxed mb-6">
-        بيئة حرة لكتابة وتجربة كود HTML و CSS و JavaScript بشكل فوري في المتصفح.
-      </p>
-      
-      <div class="bg-slate-50 hover:bg-slate-100/50 transition border border-slate-150 rounded-2xl p-5 mb-6">
-        <p class="text-slate-700 font-medium text-sm mb-3">
-          العداد التفاعلي: <span id="counter" class="text-indigo-605 font-bold font-mono text-xl bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100">0</span>
-        </p>
-        <button 
-          id="btn-increment"
-          class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold text-sm rounded-xl shadow-md cursor-pointer transition-all active:scale-95 flex items-center justify-center gap-2 mx-auto"
-        >
-          <span>زيادة القيمة +</span>
-        </button>
-      </div>
-
-      <div class="p-4 bg-amber-50/60 border border-amber-100 rounded-xl text-xs text-right space-y-1.5">
-        <p class="font-bold text-amber-800 flex items-center gap-1.5 mb-1">
-          <span>💡 دليل الملفات المعروضة:</span>
-        </p>
-        <p class="text-amber-700">
-          • <code class="bg-amber-100/80 px-1 py-0.5 rounded font-mono">styles.css</code>: اكتب أنماط وتنسيقات CSS لتعديل الشكل هنا.
-        </p>
-        <p class="text-amber-700">
-          • <code class="bg-amber-100/80 px-1 py-0.5 rounded font-mono">index.js</code>: اضف برمجياتك التفاعلية هنا للتحكم بالعناصر.
-        </p>
-      </div>
-    </div>
-
+  <body>
+    <div id="app"></div>
     <script src="index.js"></script>
   </body>
 </html>`;
 
-const STARTER_VANILLA_CSS = `/* اكتب تنسيقات CSS الإضافية هنا */
-body {
-  transition: background-color 0.4s ease;
-}
+const STARTER_VANILLA_CSS = ``;
 
-#btn-increment {
-  box-shadow: 0 4px 6px -1px rgba(99, 102, 241, 0.2), 0 2px 4px -2px rgba(99, 102, 241, 0.1);
-}`;
-
-const STARTER_VANILLA_JS = `// برمج سلوك الصفحة التفاعلي هنا بكل سهولة!
-let count = 0;
-const counterEl = document.getElementById('counter');
-const btnEl = document.getElementById('btn-increment');
-
-if (btnEl && counterEl) {
-  btnEl.addEventListener('click', () => {
-    count += 1;
-    counterEl.textContent = count;
-    
-    // تأثير لوني بسيط عند الضغط
-    if (count % 5 === 0) {
-      document.body.style.backgroundColor = '#e0e7ff';
-      setTimeout(() => {
-        document.body.style.backgroundColor = '';
-      }, 500);
-    }
-  });
-}`;
+const STARTER_VANILLA_JS = ``;
 
 const STARTER_REACT_HTML = `<!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>تطبيق ريآكت حقيقي</title>
-    <link rel="stylesheet" href="styles.css" />
+    <title>تطبيق ريآكت جديد</title>
   </head>
-  <body class="bg-slate-50">
+  <body>
     <div id="root"></div>
-    <script type="module" src="App.jsx"></script>
   </body>
 </html>`;
 
-const STARTER_REACT_APP = `// تطبيق React تفاعلي متكامل جاهز للتجربة والتعديل!
-import React, { useState } from 'react';
+const STARTER_REACT_MAIN = `import React from 'react';
+import ReactDOM from 'react-dom/client';
+import App from './App';
+
+ReactDOM.createRoot(document.getElementById('root')!).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);`;
+
+const STARTER_REACT_APP = `import React from 'react';
 
 export default function App() {
-  const [count, setCount] = useState(0);
-  const [activeTab, setActiveTab] = useState('demo');
-
-  const handleIncrement = () => {
-    setCount(prev => prev + 1);
-  };
-
-  const handleReset = () => {
-    setCount(0);
-  };
-
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-slate-50 to-indigo-50/30 flex flex-col items-center justify-center p-6" dir="rtl">
-      <div className="max-w-md w-full bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden transform transition duration-300 hover:shadow-2xl">
-        {/* هيدر التطبيق */}
-        <div className="bg-indigo-600 p-6 text-white text-center relative overflow-hidden">
-          <div className="absolute -right-6 -top-6 w-24 h-24 bg-indigo-500 rounded-full opacity-20"></div>
-          <div className="absolute -left-6 -bottom-6 w-20 h-20 bg-indigo-400 rounded-full opacity-20"></div>
-          
-          <span className="text-5xl mb-2 block animate-pulse">⚛️</span>
-          <h1 className="text-2xl font-bold tracking-tight">مشروع ريآكت المطور</h1>
-          <p className="text-indigo-100 text-xs mt-1">تعديل حي وتحديث فوري للمكونات</p>
-        </div>
-
-        {/* المظهر الاختياري للتبديل */}
-        <div className="flex border-b border-slate-100 text-sm">
-          <button 
-            onClick={() => setActiveTab('demo')}
-            className={\`flex-1 py-3 text-center font-medium transition cursor-pointer \${
-              activeTab === 'demo' ? 'border-b-2 border-indigo-600 text-indigo-600' : 'text-slate-500 hover:text-slate-700'
-            }\`}
-          >
-            عداد تفاعلي
-          </button>
-          <button 
-            onClick={() => setActiveTab('info')}
-            className={\`flex-1 py-3 text-center font-medium transition cursor-pointer \${
-              activeTab === 'info' ? 'border-b-2 border-indigo-600 text-indigo-600' : 'text-slate-500 hover:text-slate-700'
-            }\`}
-          >
-            عن React البيئة
-          </button>
-        </div>
-
-        {/* المحتوى الداخلي */}
-        <div className="p-6">
-          {activeTab === 'demo' ? (
-            <div className="space-y-5 text-center">
-              <p className="text-slate-600 text-sm leading-relaxed">
-                اضغط على الزر أدناه لتجربة تحديث الحالة المستمرة (React State) والتفاعل الفوري المدمج.
-              </p>
-              
-              <div className="bg-slate-50 rounded-xl p-5 border border-slate-100 flex flex-col items-center justify-center gap-3">
-                <span className="text-slate-500 text-xs font-mono uppercase">قيمة العداد الحالية</span>
-                <span className="text-4xl font-extrabold text-indigo-600 font-mono tracking-wider">{count}</span>
-                
-                <div className="flex gap-2 w-full mt-2">
-                  <button 
-                    onClick={handleIncrement}
-                    className="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-850 text-white font-semibold text-sm rounded-xl shadow-md cursor-pointer transition-all active:scale-95"
-                  >
-                    إضافة +1
-                  </button>
-                  <button 
-                    onClick={handleReset}
-                    className="px-4 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-705 font-medium text-sm rounded-xl cursor-pointer transition-all active:scale-95"
-                  >
-                    تصفير
-                  </button>
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-4 text-right">
-              <h3 className="text-slate-800 font-bold text-sm">💡 كيف يعمل المحرر؟</h3>
-              <ul className="text-xs text-slate-600 list-disc list-inside space-y-2 leading-relaxed">
-                <li>يتم ترجمة مكونات JSX ومستلزمات ES6 في المتصفح تلقائياً عبر Babel Compiler.</li>
-                <li>تصدير المكون <strong>export default</strong> يسمح للتطبيق بحقنه وتحديث الواجهة مباشرة.</li>
-                <li>استخدم مكتبات مثل <code>react</code> و <code>react-dom</code> بشكل مباشر للبرمجة.</li>
-              </ul>
-            </div>
-          )}
-        </div>
-      </div>
+    <div className="p-6">
+      <h1 className="text-xl font-bold">تطبيق ويب جديد</h1>
     </div>
   );
 }`;
 
-const STARTER_REACT_CSS = `/* يمكنك كتابة تنسيقات CSS هنا */`;
+const STARTER_REACT_CSS = ``;
 
 export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [projects, setProjects] = useState<Project[]>(() => {
@@ -237,6 +128,26 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return null;
     }
   });
+
+  const [projectError, setProjectError] = useState<string | null>(null);
+  const [conflict, setConflict] = useState<FileConflict | null>(null);
+
+  const [editorTheme, setEditorThemeState] = useState<string>(() => {
+    try {
+      return localStorage.getItem('web_ide_editor_theme') || 'vscodeDark';
+    } catch {
+      return 'vscodeDark';
+    }
+  });
+
+  const setEditorTheme = (theme: string) => {
+    setEditorThemeState(theme);
+    try {
+      localStorage.setItem('web_ide_editor_theme', theme);
+    } catch (e) {
+      console.error('Failed to save theme to localStorage', e);
+    }
+  };
 
   // Persist projects list to localStorage with a 1000ms debounce
   useEffect(() => {
@@ -268,7 +179,23 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Action methods updates safely modifying the projects lists
   const createProject = (name: string, template: 'html-css-js' | 'react') => {
-    const trimmedName = name.trim() || 'New Project';
+    const trimmedName = name.trim();
+    if (!trimmedName) {
+      setProjectError('يرجى إدخال اسم المشروع أولاً');
+      return;
+    }
+
+    // Refuse duplicate project names case-insensitively
+    const isDuplicate = projects.some(
+      (p) => p.name.trim().toLowerCase() === trimmedName.toLowerCase()
+    );
+
+    if (isDuplicate) {
+      setProjectError('يوجد مشروع برقم أو اسم مشابه بالفعل! يرجى اختيار اسم فريد.');
+      return;
+    }
+
+    setProjectError(null);
     const id = Date.now().toString() + '-' + Math.random().toString(36).substr(2, 4);
 
     let initialFiles: FileSystem = {};
@@ -284,6 +211,7 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } else {
       initialFiles = {
         'index.html': STARTER_REACT_HTML,
+        'main.tsx': STARTER_REACT_MAIN,
         'App.jsx': STARTER_REACT_APP,
         'styles.css': STARTER_REACT_CSS,
       };
@@ -341,35 +269,69 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
     );
   };
 
-  const createFile = (path: string) => {
+  const createFileWithContent = (path: string, content: string = '', force: boolean = false) => {
     let trimmed = path.trim();
     if (!trimmed) return;
 
-    // Check if filename contains a valid extension
-    const hasValidExtension = /\.(html|css|js|jsx|ts|tsx|json)$/i.test(trimmed);
-    if (!hasValidExtension) {
-      trimmed = trimmed + '.js'; // append .js by default if no valid extension
+    const isFolderPlaceholder = trimmed.endsWith('/');
+    if (!isFolderPlaceholder) {
+      // Check if filename contains a valid extension
+      const hasValidExtension = /\.(html|css|js|jsx|ts|tsx|json)$/i.test(trimmed);
+      if (!hasValidExtension) {
+        trimmed = trimmed + '.js'; // append .js by default if no extension is given
+      }
     }
     const finalPath = trimmed;
 
+    // Trigger conflict if file already exists at the target path, not forcing overwrite
+    if (!force && files[finalPath] !== undefined) {
+      setConflict({
+        path: finalPath,
+        content: content,
+        onConfirm: () => {
+          updateFileContent(finalPath, content);
+          if (!isFolderPlaceholder) {
+            setActiveFile(finalPath);
+          }
+          setConflict(null);
+        },
+        onCancel: () => {
+          setConflict(null);
+        },
+      });
+      return;
+    }
+
+    // Otherwise, create/write it directly
     setProjects((prev) =>
       prev.map((p) => {
         if (p.id === currentProjectId) {
-          if (p.files[finalPath] !== undefined) {
-            return p; // Prevent override
-          }
+          const updatedFiles = {
+            ...p.files,
+            [finalPath]: content,
+          };
           return {
             ...p,
-            files: {
-              ...p.files,
-              [finalPath]: '',
-            },
-            activeFile: finalPath,
+            files: updatedFiles,
+            activeFile: isFolderPlaceholder ? p.activeFile : finalPath,
           };
         }
         return p;
       })
     );
+  };
+
+  const createFile = (path: string) => {
+    createFileWithContent(path, '', false);
+  };
+
+  const createFolder = (path: string) => {
+    let trimmed = path.trim();
+    if (!trimmed) return;
+    if (!trimmed.endsWith('/')) {
+      trimmed = trimmed + '/';
+    }
+    createFileWithContent(trimmed, '', false);
   };
 
   const deleteFile = (path: string) => {
@@ -381,7 +343,56 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
           let nextActive = p.activeFile;
           if (p.activeFile === path) {
-            const keys = Object.keys(updatedFiles);
+            const keys = Object.keys(updatedFiles).filter((k) => !k.endsWith('/'));
+            if (keys.length > 0) {
+              if (keys.includes('index.html')) {
+                nextActive = 'index.html';
+              } else if (keys.includes('App.jsx')) {
+                nextActive = 'App.jsx';
+              } else {
+                nextActive = keys[0];
+              }
+            } else {
+              nextActive = '';
+            }
+          }
+
+          return {
+            ...p,
+            files: updatedFiles,
+            activeFile: nextActive,
+          };
+        }
+        return p;
+      })
+    );
+  };
+
+  const deleteFolder = (folderPath: string) => {
+    let trimmed = folderPath.trim();
+    if (!trimmed.endsWith('/')) {
+      trimmed = trimmed + '/';
+    }
+    const finalFolderPath = trimmed;
+
+    setProjects((prev) =>
+      prev.map((p) => {
+        if (p.id === currentProjectId) {
+          const updatedFiles = { ...p.files };
+          let activeFileDeleted = false;
+
+          Object.keys(updatedFiles).forEach((filePath) => {
+            if (filePath.startsWith(finalFolderPath)) {
+              delete updatedFiles[filePath];
+              if (p.activeFile === filePath) {
+                activeFileDeleted = true;
+              }
+            }
+          });
+
+          let nextActive = p.activeFile;
+          if (activeFileDeleted) {
+            const keys = Object.keys(updatedFiles).filter((k) => !k.endsWith('/'));
             if (keys.length > 0) {
               if (keys.includes('index.html')) {
                 nextActive = 'index.html';
@@ -414,13 +425,22 @@ export const FileProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setCurrentProjectId,
         createProject,
         deleteProject,
+        projectError,
+        setProjectError,
         files,
         activeFile,
         setActiveFile,
         updateFileContent,
         createFile,
+        createFileWithContent,
         deleteFile,
+        createFolder,
+        deleteFolder,
         currentTemplate,
+        conflict,
+        setConflict,
+        editorTheme,
+        setEditorTheme,
       }}
     >
       {children}

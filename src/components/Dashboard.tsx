@@ -1,12 +1,29 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useFileContext, Project } from '../context/FileContext';
-import { Code2, Plus, Trash2, Layout, Calendar, ChevronRight, FileText, Sparkles, FolderKanban } from 'lucide-react';
+import { Code2, Plus, Trash2, Layout, Calendar, ChevronRight, Sparkles, FolderKanban } from 'lucide-react';
 
 export const Dashboard: React.FC = () => {
-  const { projects, createProject, deleteProject, setCurrentProjectId } = useFileContext();
+  const { 
+    projects, 
+    createProject, 
+    deleteProject, 
+    setCurrentProjectId, 
+    projectError, 
+    setProjectError 
+  } = useFileContext();
+
   const [name, setName] = useState('');
   const [template, setTemplate] = useState<'html-css-js' | 'react'>('html-css-js');
   const [error, setError] = useState<string | null>(null);
+
+  // Clear errors when entering or switching views
+  useEffect(() => {
+    return () => {
+      if (setProjectError) {
+        setProjectError(null);
+      }
+    };
+  }, [setProjectError]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -16,11 +33,16 @@ export const Dashboard: React.FC = () => {
       return;
     }
     
-    // Create project
-    createProject(trimmed, template);
-    // Reset state
-    setName('');
     setError(null);
+    createProject(trimmed, template);
+  };
+
+  const handleNameChange = (val: string) => {
+    setName(val);
+    setError(null);
+    if (projectError) {
+      setProjectError(null);
+    }
   };
 
   const formatDate = (isoStr: string) => {
@@ -35,6 +57,8 @@ export const Dashboard: React.FC = () => {
       return isoStr;
     }
   };
+
+  const activeError = error || projectError;
 
   return (
     <div className="min-h-screen w-full bg-slate-950 text-slate-100 flex flex-col justify-between font-sans overflow-y-auto px-4 py-8 md:p-12" id="dashboard-root">
@@ -70,12 +94,9 @@ export const Dashboard: React.FC = () => {
                 id="proj-name"
                 type="text"
                 value={name}
-                onChange={(e) => {
-                  setName(e.target.value);
-                  setError(null);
-                }}
+                onChange={(e) => handleNameChange(e.target.value)}
                 placeholder="مثال: تطبيق العداد التفاعلي"
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-base md:text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-indigo-500 transition-colors"
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-base md:text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-indigo-500 transition-colors text-right"
                 dir="rtl"
               />
             </div>
@@ -87,7 +108,7 @@ export const Dashboard: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setTemplate('html-css-js')}
-                  className={`flex items-start gap-3 p-3 rounded-xl border transition-all text-right ${
+                  className={`flex items-start gap-3 p-3 rounded-xl border transition-all text-right cursor-pointer ${
                     template === 'html-css-js'
                       ? 'bg-indigo-650/15 border-indigo-500/80 text-white'
                       : 'bg-slate-950 border-slate-850 text-slate-400 hover:border-slate-800 hover:text-slate-300'
@@ -106,7 +127,7 @@ export const Dashboard: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setTemplate('react')}
-                  className={`flex items-start gap-3 p-3 rounded-xl border transition-all text-right ${
+                  className={`flex items-start gap-3 p-3 rounded-xl border transition-all text-right cursor-pointer ${
                     template === 'react'
                       ? 'bg-indigo-650/15 border-indigo-500/80 text-white'
                       : 'bg-slate-950 border-slate-850 text-slate-400 hover:border-slate-800 hover:text-slate-300'
@@ -124,16 +145,16 @@ export const Dashboard: React.FC = () => {
               </div>
             </div>
 
-            {error && (
+            {activeError && (
               <p className="text-rose-400 text-xs text-right font-sans" id="validation-error">
-                {error}
+                {activeError}
               </p>
             )}
 
             <button
-              type="submit"
-              id="submit-project-btn"
-              className="w-full bg-indigo-600 hover:bg-indigo-505 active:bg-indigo-700 text-white font-semibold text-base py-3 px-4 rounded-xl shadow-lg shadow-indigo-600/10 cursor-pointer transition-all flex items-center justify-center gap-2"
+               type="submit"
+               id="submit-project-btn"
+               className="w-full bg-indigo-600 hover:bg-indigo-505 active:bg-indigo-700 text-white font-semibold text-base py-3 px-4 rounded-xl shadow-lg shadow-indigo-600/10 cursor-pointer transition-all flex items-center justify-center gap-2"
             >
               <Plus className="w-5 h-5" />
               <span>إنشاء وتشغيل المشروع</span>

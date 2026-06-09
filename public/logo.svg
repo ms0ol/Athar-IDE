@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="128" fill="#090d16"/>
+  <rect x="32" y="32" width="448" height="448" rx="96" fill="slate" stroke="#4f46e5" stroke-width="16" opacity="0.4"/>
+  <!-- Code brackets elegant icon -->
+  <path d="M190 156L80 256h-2l112 100M322 156l110 100h2L322 356" fill="none" stroke="#4f46e5" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M280 120l-48 272" fill="none" stroke="#6366f1" stroke-width="36" stroke-linecap="round"/>
+  <circle cx="256" cy="256" r="32" fill="#818cf8"/>
+</svg>

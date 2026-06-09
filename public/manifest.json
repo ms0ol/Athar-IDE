@@ -1,0 +1,17 @@
+{
+  "short_name": "Web IDE",
+  "name": "Web IDE Workbench",
+  "description": "A browser-based full development Progressive Web App IDE with completely offline capability.",
+  "icons": [
+    {
+      "src": "logo.svg",
+      "type": "image/svg+xml",
+      "sizes": "192x192 512x512"
+    }
+  ],
+  "start_url": "./",
+  "background_color": "#020617",
+  "theme_color": "#4f46e5",
+  "display": "standalone",
+  "orientation": "any"
+}
