@@ -5,10 +5,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { FileProvider, useFileContext } from './context/FileContext';
-import { FileTree } from './components/FileTree';
-import { CodeEditor } from './components/CodeEditor';
-import { Preview } from './components/Preview';
-import { Dashboard } from './components/Dashboard';
+import { Dashboard, FileTree, CodeEditor, Preview } from './components/Dashboard';
 import { Code2, ArrowLeft, FolderOpen, Eye, Edit3, Cpu, Download } from 'lucide-react';
 import JSZip from 'jszip';
 
