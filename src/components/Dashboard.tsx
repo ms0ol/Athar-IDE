@@ -1024,17 +1024,17 @@ export const CodeEditor: React.FC = () => {
     return 'plaintext';
   };
 
-  const getLanguageExtension = (fileName: string) => {
-    if (fileName.endsWith('.html')) return [html()];
-    if (fileName.endsWith('.css')) return [css()];
-    if (fileName.endsWith('.js') || fileName.endsWith('.jsx')) {
+  const extensions = React.useMemo(() => {
+    if (activeFile.endsWith('.html')) return [html()];
+    if (activeFile.endsWith('.css')) return [css()];
+    if (activeFile.endsWith('.js') || activeFile.endsWith('.jsx')) {
       return [javascript({ jsx: true })];
     }
-    if (fileName.endsWith('.ts') || fileName.endsWith('.tsx')) {
+    if (activeFile.endsWith('.ts') || activeFile.endsWith('.tsx')) {
       return [javascript({ jsx: true, typescript: true })];
     }
     return [];
-  };
+  }, [activeFile]);
 
   const currentLanguage = getLanguageFromFilename(activeFile);
 
@@ -1269,7 +1269,7 @@ export const CodeEditor: React.FC = () => {
           value={localValue}
           height="100%"
           theme={themeExtensionsMap[editorTheme] || vscodeDark}
-          extensions={getLanguageExtension(activeFile)}
+          extensions={extensions}
           onChange={handleEditorChange}
           onCreateEditor={(view) => {
             editorViewRef.current = view;

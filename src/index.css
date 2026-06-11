@@ -58,3 +58,21 @@ html, body {
 .text-xxxs {
   font-size: 0.58rem;
 }
+
+/* عزل المحرر تماماً ومنع أي انزياح أفقي */
+.cm-editor {
+  direction: ltr !important;
+  text-align: left !important;
+  max-width: 100% !important;
+}
+
+.cm-scroller {
+  overflow-x: auto !important;
+  overflow-y: auto !important;
+}
+
+/* إصلاح مشكلة قفز الشاشة عند الحرف الأول في أجهزة اللمس أو المتصفحات المصغرة */
+.cm-content {
+  padding: 0 4px !important;
+  unicode-bidi: plaintext !important;
+}
